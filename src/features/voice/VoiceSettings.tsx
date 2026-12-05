@@ -30,6 +30,7 @@ export default function VoiceSettingsPanel(){
   const fmt=new Intl.NumberFormat('zh-TW');
   return <section className="panel settings voice-settings">
     <div className="between voice-settings-top"><h2><AudioLines size={20}/> 朗讀</h2><Link className="button" to="/voice"><Mic size={16}/>錄製我的聲線</Link></div>
+    {s.script==='hans'&&<p className="muted">朗讀仍用台灣用語，例如畫面的「<span data-keep-hant>行</span>」會念成「<span data-keep-hant>列</span>」。</p>}
     <div className="fields">
       <label className="field">播放方式<select value={v.engine} onChange={e=>put('engine',e.target.value as VoiceSettings['engine'])}>
         <option value="pack">預錄聲線優先</option><option value="system">只用系統聲線</option><option value="off">關閉</option>

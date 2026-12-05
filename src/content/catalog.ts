@@ -54,11 +54,11 @@ export function assembleCatalog(index:Index,deck:Deck,sql:SqlDeck={exercises:ind
   }
   return cat
 }
-export function searchModules(cat:Catalog,track:TrackId|'all',query:string){
-  const idx=catalogIndex(cat),q=query.trim().toLowerCase()
+export function searchModules(cat:Catalog,track:TrackId|'all',query:string,fold=(s:string)=>s.toLowerCase()){
+  const idx=catalogIndex(cat),q=fold(query.trim())
   return idx.ordered.flatMap(m=>{
     if(track!=='all'&&m.track!==track)return []
-    const rows=idx.rows.get(m.id)??[], hits=q?rows.filter(r=>r.text.includes(q)).map(r=>r.lesson):[]
-    return !q||idx.modules.get(m.id)?.includes(q)||hits.length?[{m,rows,hits}]:[]
+    const rows=idx.rows.get(m.id)??[], hits=q?rows.filter(r=>fold(r.text).includes(q)).map(r=>r.lesson):[]
+    return !q||fold(idx.modules.get(m.id)??'').includes(q)||hits.length?[{m,rows,hits}]:[]
   })
 }

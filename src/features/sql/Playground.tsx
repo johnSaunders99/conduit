@@ -1,3 +1,4 @@
+import {useSearchFold} from '../../lib/hans/useSearchFold';
 import {useId,useMemo,useState} from 'react';
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {ChevronDown,Database,Shuffle,Search} from 'lucide-react';
@@ -39,7 +40,8 @@ export default function Playground(){
   const [filters,setFilters]=useState<PracticeFilters>(defaultPracticeFilters),[collapsed,setCollapsed]=useState(()=>loadCollapsed());
   const [ds,pick]=useState(cat.datasets[0]?.id??'');
   const idx=catalogIndex(cat),selected=cat.exercises.find(e=>e.id===id),dataset=cat.datasets.find(d=>d.id===(free?ds:selected?.dataset));
-  const list=useMemo(()=>practiceList(cat,data,day,filters),[cat,data,day,filters]);
+  const fold=useSearchFold(filters.search);
+  const list=useMemo(()=>practiceList(cat,data,day,filters,fold),[cat,data,day,filters,fold]);
   const {module,level,categories,status,search}=filters,query=search.trim().toLowerCase();
   const autoOpen=!!(module||level||categories.length||query||status!=='available'&&status!=='all');
   const filterKey=JSON.stringify([module,level,categories,status,query]);

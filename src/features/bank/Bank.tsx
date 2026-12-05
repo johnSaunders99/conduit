@@ -1,3 +1,4 @@
+import {useSearchFold} from '../../lib/hans/useSearchFold';
 import Glossary from './Glossary';
 import { Fragment, useId, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,18 +9,18 @@ import {trackColor,catalogIndex} from '../../content/catalog';
 
 function TagFilter({tags,value,apply}:{tags:string[];value:string;apply:(tag:string,partial:boolean)=>void}) {
   const [text,edit]=useState(value), list=useId();
-  const needle=text.trim().toLowerCase();
-  const suggestions=tags.filter(tag=>tag.toLowerCase().includes(needle)).slice(0,12);
+  const fold=useSearchFold(text),needle=fold(text.trim());
+  const suggestions=tags.filter(tag=>fold(tag).includes(needle)).slice(0,12);
   return <form className="field bank-tags" onSubmit={e=>{
     e.preventDefault();
-    const exact=tags.find(tag=>tag.toLowerCase()===needle);
+    const exact=tags.find(tag=>fold(tag)===needle);
     apply(exact??text.trim(),!exact);
   }}>
     <label htmlFor={list+'-input'}>搜尋標籤</label>
     <div><input id={list+'-input'} type="search" list={list} value={text} onChange={e=>edit(e.target.value)}
       placeholder="輸入全部或部分標籤" autoComplete="off" />
       <button type="submit">套用</button></div>
-    <datalist id={list}>{suggestions.map(tag=><option key={tag} value={tag}/>)}</datalist>
+    <datalist id={list}>{suggestions.map(tag=><option key={tag} value={tag} label={tag}>{tag}</option>)}</datalist>
   </form>;
 }
 
@@ -27,6 +28,7 @@ export default function Bank() {
   const {cat,data} = useWork(), [params,setParams] = useSearchParams();
   const track=params.get('track')??'', module=params.get('module')??'', tag=params.get('tag')??'', practiced=params.get('practiced')??'all';
   const tagQuery=params.get('tagQuery')??'', index=catalogIndex(cat);
+  const fold=useSearchFold(tagQuery||tag);
   function filter(key:string, value:string) {
     const next=new URLSearchParams(params);
     if (value) next.set(key,value); else next.delete(key);
@@ -50,7 +52,7 @@ export default function Bank() {
     return [...counts.keys()].sort((a,b)=>counts.get(b)!-counts.get(a)! || a.localeCompare(b,'zh-Hant'));
   },[cat]);
   const qs=useMemo(()=>cat.questions.filter(q=>(!track||q.track===track) && (!module||q.module===module) &&
-    (!tag||q.tags?.includes(tag)) && (!tagQuery||q.tags?.some(t=>t.toLowerCase().includes(tagQuery.toLowerCase()))) && (practiced==='all'||history.has(q.id)===(practiced==='yes'))),[cat,track,module,tag,tagQuery,practiced,history]);
+    (!tag||q.tags?.some(t=>fold(t)===fold(tag))) && (!tagQuery||q.tags?.some(t=>fold(t).includes(fold(tagQuery)))) && (practiced==='all'||history.has(q.id)===(practiced==='yes'))),[cat,track,module,tag,tagQuery,practiced,history,fold]);
   const pages=Math.max(1,Math.ceil(qs.length/50)), page=Math.min(pages,Math.max(1,Math.floor(Number(params.get('page')))||1)), offset=(page-1)*50;
   function turn(n:number){const next=new URLSearchParams(params);next.set('page',String(n));setParams(next)}
   const pager=(label:string)=><nav className="bank-pager" aria-label={label}>
@@ -103,7 +105,7 @@ export default function Bank() {
           <summary><History size={14} /> 我的回答紀錄</summary>
           {answers.map(a => <blockquote key={a.id}>
             <small>{new Date(a.ts).toLocaleString('zh-TW')} · 涵蓋 {Math.round(a.coverage * 100)}% 要點</small>
-            <p className="wrap">{a.text || '（這次沒有留下文字）'}</p>
+            <p className="wrap" data-keep-hant={a.text?'':undefined}>{a.text || '（這次沒有留下文字）'}</p>
           </blockquote>)}
         </details>}
       </article></Fragment>;

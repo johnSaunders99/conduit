@@ -13,7 +13,7 @@ export function Grid({result,ms}:{result:ResultSet;ms:number}){
   return <div className="sql-result">
     <div className="sql-caption"><b>查詢結果</b><span>{count} 列 · {ms} ms{count>500?' · 顯示前 500 列':''}</span></div>
     <div className="sql-scroll" role="region" aria-label="查詢結果" tabIndex={0}>
-      <table>
+      <table data-keep-hant>
         <thead><tr>{result.columns.map((c,i)=><th key={i} scope="col">{c.name}<small>{c.type}</small></th>)}</tr></thead>
         <tbody>{result.rows.slice(0,500).map((r,i)=><tr key={i}>{r.map((v,j)=>{
           const type=result.columns[j].type,numeric=typeof v==='number'||typeof v==='bigint'||type.startsWith('DECIMAL(');

@@ -25,6 +25,7 @@ export interface Settings extends Choice {
   retention: number;
   dayStartHour: number;
   quizSchedule: boolean;
+  script: 'hant' | 'hans';
   theme: 'light' | 'dark' | 'system';
   font: 'small' | 'medium' | 'large';
   headingFont?: 'serif' | 'system';
@@ -51,6 +52,7 @@ export const defaults: Settings = {
   retention: .9,
   dayStartHour: 4,
   quizSchedule: true,
+  script: 'hant',
   theme: 'system',
   font: 'medium',
   width: 'standard',

@@ -9,7 +9,7 @@ type PracticeState='未做'|'已通過'|'需重練';
 interface PracticeRow {exercise:Exercise; state:PracticeState; available:boolean}
 export interface PracticeGroup {module:Module; rows:PracticeRow[]; passed:number; total:number}
 
-export function practiceList(cat:Catalog,data:Pick<Data,'lessonProgress'|'dayPlans'|'sqlAttempts'|'cards'>,day:string,filters:PracticeFilters){
+export function practiceList(cat:Catalog,data:Pick<Data,'lessonProgress'|'dayPlans'|'sqlAttempts'|'cards'>,day:string,filters:PracticeFilters,fold=(s:string)=>s.toLowerCase()){
   const idx=catalogIndex(cat);
   const completed=new Set(data.lessonProgress.filter(p=>p.status==='done').map(p=>p.lessonId));
   const planned=new Set(data.dayPlans.find(p=>p.day===day)?.items??[]);
@@ -22,7 +22,7 @@ export function practiceList(cat:Catalog,data:Pick<Data,'lessonProgress'|'dayPla
   const weak=new Set(data.cards.filter(c=>!c.suspended&&(c.card.state===3||c.card.lapses>0)).map(c=>c.conceptId));
   const state=(e:Exercise):PracticeState=>latest.get(e.id)?.passed===false||e.concepts.some(c=>weak.has(c))?'需重練':passed.has(e.id)?'已通過':'未做';
   const statuses={'not-done':'未做',passed:'已通過',retry:'需重練'};
-  const needle=filters.search.trim().toLowerCase(),categories=new Set(filters.categories);
+  const needle=fold(filters.search.trim()),categories=new Set(filters.categories);
   const categoryCounts=new Map<string,number>(),totals=new Map<string,{passed:number;total:number}>(),visible=new Map<string,PracticeRow[]>();
   const random:Exercise[]=[],matches:Exercise[]=[];
   let availableCount=0;
@@ -38,7 +38,7 @@ export function practiceList(cat:Catalog,data:Pick<Data,'lessonProgress'|'dayPla
     const status=state(e);
     if((filters.module&&e.moduleId!==filters.module)||(filters.level&&e.level!==Number(filters.level)))continue;
     if(filters.status==='available'?!available:filters.status!=='all'&&status!==statuses[filters.status])continue;
-    if(needle&&![e.title,...e.tags,idx.moduleById.get(e.moduleId)?.title].join(' ').toLowerCase().includes(needle))continue;
+    if(needle&&!fold([e.title,...e.tags,idx.moduleById.get(e.moduleId)?.title].join(' ')).includes(needle))continue;
     for(const c of e.category??[])categoryCounts.set(c,(categoryCounts.get(c)??0)+1);
     if(categories.size&&!e.category?.some(c=>categories.has(c)))continue;
     const rows=visible.get(e.moduleId)??[];

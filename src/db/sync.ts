@@ -51,7 +51,11 @@ export async function startSync() {
     if (r.ok) remote = validate(await r.json());else if (r.status !== 404) throw Error('無法確認存檔狀態');
     let dirty = !empty && (!remote || stamp(local) > stamp(remote));
     if (remote && (empty || stamp(remote) > stamp(local))) {
-      if (empty || window.confirm('本機存檔比瀏覽器數據新，要還原嗎？取消則保留瀏覽器數據。')) {
+      let question='本機存檔比瀏覽器數據新，要還原嗎？取消則保留瀏覽器數據。';
+      if(!empty&&local.data.settings[0]?.script==='hans'){
+        try{question=(await import('../lib/hans/convert')).toHans(question,'hant')}catch{/* Ask in the original script if offline assets are missing. */}
+      }
+      if (empty || window.confirm(question)) {
         await importAll(remote);
         update({
           notice: '已從本機存檔還原學習紀錄。'

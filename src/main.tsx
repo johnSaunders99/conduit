@@ -16,6 +16,7 @@ import { activity } from './db/activity';
 import { FocusTimer, useFocusTimer } from './features/voice/FocusTimer';
 import { voiceDefaults } from './features/voice/types';
 import { Context } from './ui/context';
+import {ScriptSwitch,useDisplayScript} from './ui/ScriptSwitch';
 import { Modal } from './ui/common';
 import { ChunkBoundary, ChunkNotice, lazyChunk } from './ui/ChunkRecovery';
 import { chunkRecovery, isChunkLoadError, loadAppChunk, observePreload } from './lib/chunkRecovery';
@@ -67,6 +68,7 @@ function App({
     sqlPage=s.onboarded&&(loc.pathname==='/sql'||loc.pathname.startsWith('/sql/')),
     active = links.find(([p]) => p === loc.pathname),
     mins = Math.round(data?.dayStats.find(x => x.day === day)?.activeMinutes ?? 0);
+  useDisplayScript(s.script??'hant',notify);
   const focusEnabled=s.onboarded&&(s.voice??voiceDefaults).focusTimer, focusTimer=useFocusTimer(focusEnabled,notify);
   useEffect(() => {
     const update = () => refresh(n => n + 1),
@@ -107,8 +109,8 @@ function App({
     chunkRecovery.request();
     window.scrollTo(0, 0);
     show('');
-    document.title = !s.onboarded&&loc.pathname!=='/help'?'首次設定 · 渠成':pageTitle(loc.pathname,cat,active?.[1]);
-  }, [loc.pathname, loc.search, s.onboarded, cat, active]);
+    if(data)document.title = !s.onboarded&&loc.pathname!=='/help'?'首次設定 · 渠成':pageTitle(loc.pathname,cat,active?.[1]);
+  }, [loc.pathname, loc.search, !!data, s.onboarded, cat, active]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.target as HTMLElement).isContentEditable || e.ctrlKey || e.altKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || document.querySelector('dialog[open]')) return;
@@ -125,7 +127,7 @@ function App({
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [nav, session, s.onboarded]);
-  if (!data) return <p className="boot">正在打開學習手帳…</p>;
+  if (!data) return <p className="boot">Conduit …</p>;
   const done = finished(data.lessonProgress),
     st = streaks(data.dayStats, day);
   return <Context.Provider value={{
@@ -175,7 +177,7 @@ function App({
       </>}
       <main className={session?'focus-main':sqlPage?'main sql-page':'main'}>
         <div className={session ? '' : 'workspace'}>
-          <ChunkNotice/>
+          <ScriptSwitch value={s.script??'hant'}/><ChunkNotice/>
           {sync.notice && <div className="notice">
             {sync.notice}
             <button aria-label="關閉通知" onClick={() => {

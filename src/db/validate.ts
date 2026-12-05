@@ -43,7 +43,7 @@ export function validate(raw: unknown): Snapshot {
       let ok = false;
       switch (n) {
         case 'settings':
-          ok = r.id === 'main' && choice(r) && budget(r.budget) && slug(r.focus) && int(r.hintAfter,0) && (r.role===undefined||slug(r.role)) && int(r.cap, 1) && num(r.retention, .8, .95) && int(r.dayStartHour, 0, 23) && Array.isArray(r.weights) && r.weights.length === 4 && r.weights.every(w => num(w)) && r.weights.some(w => w > 0) && one(r.theme, 'light|dark|system') && one(r.font, 'small|medium|large') && (r.headingFont===undefined || one(r.headingFont,'serif|system')) && one(r.width, 'narrow|standard|wide') && [r.onboarded, r.quizSchedule, r.reduceMotion].every(bool) && date(r.modifiedAt) && tomorrow(r.nextReview) && voice(r.voice);
+          ok = r.id === 'main' && choice(r) && budget(r.budget) && slug(r.focus) && int(r.hintAfter,0) && (r.role===undefined||slug(r.role)) && int(r.cap, 1) && num(r.retention, .8, .95) && int(r.dayStartHour, 0, 23) && Array.isArray(r.weights) && r.weights.length === 4 && r.weights.every(w => num(w)) && r.weights.some(w => w > 0) && (r.script===undefined||one(r.script,'hant|hans')) && one(r.theme, 'light|dark|system') && one(r.font, 'small|medium|large') && (r.headingFont===undefined || one(r.headingFont,'serif|system')) && one(r.width, 'narrow|standard|wide') && [r.onboarded, r.quizSchedule, r.reduceMotion].every(bool) && date(r.modifiedAt) && tomorrow(r.nextReview) && voice(r.voice);
           break;
         case 'cards':
           {
@@ -89,7 +89,7 @@ export function validate(raw: unknown): Snapshot {
           break;
       }
       if(!ok)return fail();
-      if(n==='dayPlans'||n==='settings'){const {ratio,...clean}=r;return {...clean,focus:restoredFocus(String(r.focus))}}
+      if(n==='dayPlans'||n==='settings'){const {ratio,...clean}=r;return {...(n==='settings'?{script:'hant'}:{}),...clean,focus:restoredFocus(String(r.focus))}}
       return r;
     });
   }

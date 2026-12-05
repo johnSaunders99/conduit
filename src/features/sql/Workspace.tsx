@@ -1,5 +1,5 @@
 import {lazyChunk} from '../../ui/ChunkRecovery';
-import {Suspense,useEffect,useId,useRef,useState} from 'react';
+import {useMemo,Suspense,useEffect,useId,useRef,useState} from 'react';
 import {Database,Play,CheckCheck,Lightbulb} from 'lucide-react';
 import type {Dataset,Exercise} from '../../content/types';
 import {useWork} from '../../ui/context';
@@ -12,6 +12,7 @@ import {InlineConfirm,cancelWithEscape} from '../../ui/InlineConfirm';
 import type {Grade} from 'ts-fsrs';
 import {ready,listen,job} from './engine';
 import Editor from './Editor';
+import {sqlLiterals} from '../../lib/hans/literals';
 import {Grid} from './Grid';
 import {voiceDefaults} from '../voice/types';
 import {tone} from '../voice/tones';
@@ -72,13 +73,16 @@ export default function Workspace({dataset,exercise:ex,source,onSuggest}:Workspa
     edit(ex?.starter??'');setOutput(undefined);setError('');setVerdict(undefined);setGeneration(n=>n+1);
   }
   const canRun=percent===100&&!busy&&!bootError&&!pending, auto=s.hintAfter>0&&fails>=s.hintAfter&&!hints&&!!ex?.hints.length;
+  const literals=useMemo(()=>ex?sqlLiterals(ex.solution):[],[ex]);
+  const literalProps=literals.length?{'data-sql-literals':JSON.stringify(literals)}:{};
   return <section className="sql-work" tabIndex={-1} aria-label={ex?.title??'自由練習'} onKeyDown={e=>{
     if(e.target instanceof HTMLElement&&!e.target.isContentEditable&&pending)cancelWithEscape(e,()=>ask(null));
   }}>
-    {ex&&<><div className="sql-prompt prose" dangerouslySetInnerHTML={{__html:ex.promptHtml}}/>{(s.voice??voiceDefaults).engine!=='off'&&<Suspense fallback={null}><SqlVoice key={ex.id} id={ex.id}/></Suspense>}</>}
+    {ex&&<><div className="sql-prompt prose" {...literalProps} dangerouslySetInnerHTML={{__html:ex.promptHtml}}/>{(s.voice??voiceDefaults).engine!=='off'&&<Suspense fallback={null}><SqlVoice key={ex.id} id={ex.id}/></Suspense>}</>}
+    {s.script==='hans'&&<p className="muted">數據集內容是繁體；條件裡的文字請照題目原樣輸入。</p>}
     <div className="schema"><div className="sql-caption"><b><Database size={14}/> 數據表</b><span>{dataset.title}</span></div>
       {dataset.tables.map(t=><details key={t.name} open={dataset.tables.length===1||undefined}><summary><code>{t.name}</code> · {t.summary}</summary>
-        <dl>{t.columns.map(c=><div key={c.name}><dt>{c.name}</dt><dd><code>{c.type}</code> {c.note}</dd></div>)}</dl>
+        <dl>{t.columns.map(c=><div key={c.name}><dt data-keep-hant>{c.name}</dt><dd><code>{c.type}</code> {c.note}</dd></div>)}</dl>
         <button className="text-btn" disabled={!canRun} onClick={()=>run('preview','SELECT * FROM "'+t.name.replaceAll('"','""')+'" LIMIT 5')}>預覽 5 列</button>
       </details>)}</div>
     <div className="sql-caption"><b>SQL 編輯器</b><span>DuckDB · 本機執行</span></div>
@@ -95,16 +99,16 @@ export default function Workspace({dataset,exercise:ex,source,onSuggest}:Workspa
     {busy&&<p>{slow?'查詢超過 10 秒，可能少了 JOIN 條件？':'正在執行…'} {slow&&<button onClick={()=>active.current?.abort()}>停止</button>}</p>}
     {bootError&&<div className="sql-error">引擎未能啟動：{bootError} <button onClick={()=>setRetry(n=>n+1)}>重試</button></div>}
     {error&&<div className="sql-error"><b>查詢未完成</b><pre>{error}</pre></div>}
-    {verdict&&<div className={verdict.passed?'sql-pass sql-pass-fill':'sql-error'}><b>{verdict.message}</b>{verdict.passed?<><small>第 {checks} 次檢查 · {ms} ms</small>{!solution&&<div className="prose" dangerouslySetInnerHTML={{__html:ex!.explainHtml}}/>}</>:verdict.examples?.map((r,i)=><pre key={i}>{r.map(v=>v===null?'NULL':String(v)).join('　│　')}</pre>)}</div>}
+    {verdict&&<div className={verdict.passed?'sql-pass sql-pass-fill':'sql-error'}><b>{verdict.message}</b>{verdict.passed?<><small>第 {checks} 次檢查 · {ms} ms</small>{!solution&&<div className="prose" {...literalProps} dangerouslySetInnerHTML={{__html:ex!.explainHtml}}/>}</>:verdict.examples?.map((r,i)=><pre key={i}>{r.map(v=>v===null?'NULL':String(v)).join('　│　')}</pre>)}</div>}
     {auto&&<p>要換個角度試試嗎？ <button onClick={()=>showHints(1)}>打開第一個提示</button></p>}
     </div>
-    {hints>0&&<ol className="sql-hints">{ex?.hints.slice(0,hints).map((h,i)=><li key={i}>{h}</li>)}</ol>}
+    {hints>0&&<ol className="sql-hints" {...literalProps}>{ex?.hints.slice(0,hints).map((h,i)=><li key={i}>{h}</li>)}</ol>}
     {solution&&ex&&<div className="inset sql-solution">
       <h4 ref={solutionHeading} tabIndex={-1}>參考解答</h4>
       <div className="codebox"><pre>{ex.solutionCodeHtml===undefined?<code>{ex.solution}</code>:<code dangerouslySetInnerHTML={{__html:ex.solutionCodeHtml}}/>}</pre></div>
-      <div className="prose" dangerouslySetInnerHTML={{__html:ex.explainHtml}}/>
+      <div className="prose" {...literalProps} dangerouslySetInnerHTML={{__html:ex.explainHtml}}/>
     </div>}
     {output&&<Grid result={output} ms={ms}/>}
-    {!ex&&!!draft?.history?.length&&<details><summary>最近查詢（{draft.history.length}）</summary>{draft.history.map((q,i)=><button className="query-history" key={i} onClick={()=>edit(q)}>{q}</button>)}</details>}
+    {!ex&&!!draft?.history?.length&&<details><summary>最近查詢（{draft.history.length}）</summary>{draft.history.map((q,i)=><button className="query-history" data-keep-hant key={i} onClick={()=>edit(q)}>{q}</button>)}</details>}
   </section>;
 }

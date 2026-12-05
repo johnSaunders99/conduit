@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Check,Mic,ShieldCheck,Square} from 'lucide-react';
+import {useWork} from '../../../ui/context';
 import {Title} from '../../../ui/common';
 import {InlineConfirm} from '../../../ui/InlineConfirm';
 import {capture,type Take,type Capture} from './capture';
@@ -41,6 +42,7 @@ function recordError(e:unknown){
   return message(e);
 }
 export default function Recorder(){
+  const {s}=useWork();
   const page=useRef<HTMLDivElement>(null),active=useRef<Active>(),live=useRef(true);
   const [consent,setConsent]=useState(false),[status,setStatus]=useState<'loading'|'ready'|'failed'>('loading');
   const [saved,setSaved]=useState<Record<string,Saved>>({}),[drafts,setDrafts]=useState<Record<string,Draft>>({});
@@ -115,6 +117,7 @@ export default function Recorder(){
         <label className="toggle"><input type="checkbox" checked={consent} disabled={!!phase||!!pending} onChange={e=>setConsent(e.target.checked)}/>我同意使用我的聲音，並允許這次錄音。</label>
       </div>
     </section>
+    {s.script==='hans'&&<p className="muted">試錄稿保留繁體，請照原稿朗讀。</p>}
     <div className="reference-status" aria-live="polite">
       {status==='loading'&&<p>正在查看本機錄音…</p>}
       {notice&&<p className={notice.error?'reference-warning':''}>{notice.text}</p>}
@@ -126,7 +129,7 @@ export default function Recorder(){
         const here=phase?.id===id?phase.name:undefined,draft=drafts[id],old=saved[id];
         return <article key={id} className="panel reference-line" aria-labelledby={'ref-'+id}>
           <div className="between"><span className="index">{id}</span><small>{label}</small></div>
-          <p id={'ref-'+id} className="reference-transcript">{text}</p>
+          <p id={'ref-'+id} className="reference-transcript" data-keep-hant>{text}</p>
           <div className="actions">
             {here?<button type="button" className="primary" disabled={here==='finishing'} onClick={stop}><Square size={14}/>
               {here==='requesting'?'取消等待麥克風':here==='finishing'?'正在整理錄音…':'停止錄音'}</button>:

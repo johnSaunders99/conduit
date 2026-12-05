@@ -1,3 +1,4 @@
+import {useSearchFold} from '../../lib/hans/useSearchFold';
 import {useId,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import type {Term} from '../../content/types';
@@ -10,10 +11,10 @@ function variants(g:Term){
   return [different(g.cn)&&'大陸：'+g.cn,different(g.tw)&&'台灣：'+g.tw,aliases.length?'別名：'+aliases.join('、'):null].filter(Boolean).join(' · ');
 }
 export default function Glossary(){
-  const {cat}=useWork(),[q,search]=useState(''),[tag,select]=useState(''),prefix=useId();
+  const {cat,s}=useWork(),[q,search]=useState(''),[tag,select]=useState(''),prefix=useId();
   const terms=useMemo(()=>[...cat.glossary].sort((a,b)=>a.en.localeCompare(b.en,'en')),[cat.glossary]);
-  const needle=q.trim().toLowerCase();
-  const rows=terms.filter(g=>(!tag||g.tags.includes(tag))&&[g.term,g.en,g.cn,g.tw,g.short,...(g.aliases??[])].join(' ').toLowerCase().includes(needle));
+  const fold=useSearchFold(q),needle=fold(q.trim());
+  const rows=terms.filter(g=>(!tag||g.tags.includes(tag))&&(!needle||fold([g.term,g.en,g.cn,g.tw,g.short,...(g.aliases??[])].join(' ')).includes(needle)));
   const first=new Map<string,string>();
   const id=(term:string)=>prefix+'-term-'+term;
   for(const g of rows){
@@ -28,7 +29,7 @@ export default function Glossary(){
   return <>
     <div className="panel fields">
       <label className="field">搜尋術語<input type="search" placeholder="中文、英文或別名" value={q} onChange={e=>search(e.target.value)}/></label>
-      <label className="field">標籤<select value={tag} onChange={e=>select(e.target.value)}><option value="">全部</option>{[...new Set(cat.glossary.flatMap(g=>g.tags))].map(t=><option key={t}>{t}</option>)}</select></label>
+      <label className="field">標籤<select value={tag} onChange={e=>select(e.target.value)}><option value="">全部</option>{[...new Set(cat.glossary.flatMap(g=>g.tags))].map(t=><option key={t} value={t}>{t}</option>)}</select></label>
     </div>
     <nav className="glossary-index" aria-label="依英文首字母跳轉">
       {letters.map(letter=>{const target=first.get(letter);return target?
@@ -44,7 +45,7 @@ export default function Glossary(){
           {lesson&&<Link to={'/lesson/'+lesson.id} aria-label={'閱讀課程：'+lesson.title}>課程 →</Link>}
         </div>
         <p>{g.short}</p>
-        {detail&&<small className="glossary-variants">{detail}</small>}
+        {detail&&<small className="glossary-variants">{s.script==='hans'?<>{g.cn&&g.cn!==g.term&&<>大陸：<span data-hans-orthography>{g.cn}</span>　</>}{g.tw&&g.tw!==g.term&&<>台灣：<span data-keep-hant>{g.tw}</span>　</>}{g.aliases?.some(a=>a!==g.term)&&<>別名：{g.aliases.filter(a=>a!==g.term).join('、')}</>}</>:detail}</small>}
       </li>;
     })}</ul>:<p>沒有符合的術語。試試別名，或清除篩選。</p>}
   </>;

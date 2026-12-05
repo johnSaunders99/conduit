@@ -1,3 +1,4 @@
+import {useSearchFold} from '../../lib/hans/useSearchFold';
 import { useEffect,useMemo,useRef,useState } from 'react';
 import { TrackArt } from '../../ui/TrackArt';
 import { Link, useParams } from 'react-router-dom';
@@ -30,7 +31,8 @@ function readFolded():number[]{try{const v:unknown=JSON.parse(localStorage.getIt
 export function MapPage(){
  const {cat,done,data,s,day}=useWork(),[track,setTrack]=useState<TrackId|'all'>('all'),[text,setText]=useState(''),[query,setQuery]=useState(''),[searchFold,setSearchFold]=useState<{query:string;stages:number[]}>({query:'',stages:[]}),[folded,setFolded]=useState(readFolded),[jump,setJump]=useState(0),jumped=useRef(0)
  useEffect(()=>{const id=setTimeout(()=>setQuery(text.trim()),120);return ()=>clearTimeout(id)},[text])
- const rows=useMemo(()=>searchModules(cat,track,query),[cat,track,query])
+ const searchText=useSearchFold(text);
+ const rows=useMemo(()=>searchModules(cat,track,query,searchText),[cat,track,query,searchText])
  const current=useMemo(()=>{const p=data.dayPlans.find(p=>p.day===day&&!p.closedAt),id=p?.items.find(id=>!done.has(id)&&cat.lessons.some(l=>l.id===id&&l.status==='ready'))
    return cat.lessons.find(l=>l.id===id)?.module??available(cat,done,s.focus)[0]?.module
  },[data.dayPlans,day,done,cat,s.focus])

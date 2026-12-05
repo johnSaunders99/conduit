@@ -6,8 +6,10 @@ import { useWork } from '../../ui/context';
 import { Amount, ChoiceFields, Modal, NumberField, Select, Title, focuses } from '../../ui/common';
 import { exportAll, validate, resetProgress, settingsUpdate, type Snapshot } from '../../db';
 import { restoreUser, sync } from '../../db/sync';
+import {scripts,type Script} from '../../lib/hans/labels';
 const VoiceSettings=lazyChunk(()=>import('../voice/VoiceSettings'));
 export default function SettingsPage() {
+  const resetLabel=useRef<HTMLSpanElement>(null);
   const {
       s,
       cat,
@@ -88,6 +90,9 @@ export default function SettingsPage() {
       </section>
       <section className="panel settings">
         <h2>外觀</h2>
+        <label className="field">文字<select value={s.script??'hant'} onChange={e=>void settingsUpdate({script:e.target.value as Script})}>
+          {(['hant','hans'] as const).map(k=><option key={k} value={k} data-keep-hant lang={k==='hant'?'zh-Hant':'zh-Hans'}>{scripts[k].name}</option>)}
+        </select></label>
         <Select label="標題字體" value={s.headingFont??'serif'} options={{serif:'襯線',system:'系統'}} onChange={headingFont=>settingsUpdate({headingFont})}/>
         <div className="fields">
           <Select label="主題" value={s.theme} options={{
@@ -122,7 +127,7 @@ export default function SettingsPage() {
         <p>
           <b>{sync.label}</b>
           <br />
-          {sync.folder || '目前使用瀏覽器儲存空間。使用本機啟動檔，可額外儲存到資料夾。'}
+          {sync.folder ? <span data-keep-hant>{sync.folder}</span> : '目前使用瀏覽器儲存空間。使用本機啟動檔，可額外儲存到資料夾。'}
         </p>
         <div className="actions">
           <button onClick={download}><Download size={15} /> 匯出備份</button>
@@ -173,8 +178,8 @@ export default function SettingsPage() {
       </Modal>}
       {reset && <Modal title="重設所有學習進度？" close={() => ask(false)}>
         <p>課程、複習與個人筆記都會清除，學習與外觀設定會保留。建議先匯出備份。</p>
-        <label className="field">輸入「重設」以確認<input value={word} onChange={e => type(e.target.value)} /></label>
-        <button disabled={word !== '重設' || busy} onClick={async () => {
+        <label className="field">輸入「<span ref={resetLabel}>重設</span>」以確認<input value={word} onChange={e => type(e.target.value)} /></label>
+        <button disabled={word !== '重設' && !(s.script==='hans' && word===resetLabel.current?.textContent) || busy} onClick={async () => {
         setBusy(true);
         await resetProgress();
         ask(false);

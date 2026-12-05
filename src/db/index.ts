@@ -37,6 +37,7 @@ class Store extends Dexie {
   constructor() {
     super('conduit');
     this.version(2).stores(schema);
+    this.settings.hook('reading',r=>r?{...r,script:r.script??'hant'}:r);
     for(const table of [this.settings,this.dayPlans])table.hook('reading',r=>r?{...r,focus:restoredFocus(r.focus)}:r);
   }
 }

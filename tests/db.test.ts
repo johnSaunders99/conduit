@@ -246,3 +246,10 @@ it('keeps legacy snapshots valid while round-tripping independent voice edits',a
   const invalid=await exportAll();invalid.data.settings[0].voice!.speed=8;
   expect(()=>validate(invalid)).toThrow();
 });
+it('defaults legacy settings to Traditional and round-trips only valid script settings',async()=>{
+  await settingsUpdate({script:'hans'});const saved=await exportAll();expect(validate(saved).data.settings[0].script).toBe('hans');
+  await importAll(saved);expect((await readData()).settings[0].script).toBe('hans');
+  const legacy=structuredClone(saved);delete (legacy.data.settings[0] as Partial<typeof defaults>).script;
+  await importAll(legacy);expect((await readData()).settings[0].script).toBe('hant');
+  expect(()=>validate({...saved,data:{...saved.data,settings:[{...defaults,script:'other'}]}})).toThrow();
+});

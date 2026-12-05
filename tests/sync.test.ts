@@ -125,3 +125,9 @@ it('flushes a pending save when the document becomes hidden', async () => {
   await vi.waitFor(() => expect(writes).toHaveLength(1));
   expect(writes[0].data.settings[0].cap).toBe(12);
 });
+it('keeps native restore confirmation and cancellation intact in Simplified display',async()=>{
+  await settingsUpdate({script:'hans',focus:'query'});
+  const confirm=vi.fn(()=>false);vi.stubGlobal('window',{confirm});endpoint(await snapshot('2099-01-01T00:00:00Z'));
+  stop=await startSync();expect(confirm).toHaveBeenCalledOnce();expect(confirm.mock.calls[0]?.[0]).toContain('浏览器');
+  expect((await db.settings.get('main'))?.focus).toBe('query');expect(writes).toHaveLength(0);
+});

@@ -199,7 +199,7 @@ function Reader({
           <b>學習目標</b>
           <ul>{l.objectives.map(x => <li key={x}>{x}</li>)}</ul>
         </div>
-        <div className="prose lesson-prose" ref={ref} dangerouslySetInnerHTML={{
+        <div className="prose lesson-prose" data-lesson={l.id} ref={ref} dangerouslySetInnerHTML={{
         __html: body.html
       }} />
         {(voiceOpen||voice.sectioned)&&<Suspense fallback={voiceOpen?<p className="muted">正在準備朗讀…</p>:null}><LessonVoice lessonId={l.id} body={ref} initial={voiceStart} open={voiceOpen&&voice.engine!=='off'} onClose={()=>setVoiceOpen(false)}/></Suspense>}

@@ -1,4 +1,5 @@
 import {defineConfig,normalizePath} from 'vite'
+import {searchForms} from './tools/search-forms.mjs'
 import react from '@vitejs/plugin-react'
 import MarkdownIt from 'markdown-it'
 import {gzipSync} from 'node:zlib'
@@ -6,7 +7,7 @@ import {gzipSync} from 'node:zlib'
 export default defineConfig({
   base:'./',
   cacheDir:process.env.CONDUIT_TASK_TAG && /^[a-z0-9-]+$/.test(process.env.CONDUIT_TASK_TAG) ? '.cache/'+process.env.CONDUIT_TASK_TAG+'/vite' : undefined,
-  plugins:[react(),{
+  plugins:[react(),searchForms(),{
     name:'conduit-initial-budget',apply:'build',
     generateBundle(_,bundle){
       const visited=new Set<string>();let bytes=0;
